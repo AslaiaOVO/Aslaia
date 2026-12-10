@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f3f3">
+  <title>阿斯莱亚冲击!</title>
+  <style>
+    :root {
+      --page-bg: #f3f3f3;
+      --panel-bg: #ffffff;
+      --text: #171717;
+      --muted: #888;
+      --sky: #67c9ef;
+      --sidebar-width: 104px;
+      --content-max: 1180px;
+      --hero-height: clamp(230px, 27vw, 340px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; min-height: 100%; }
+    body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--page-bg);
+      color: var(--text);
+      font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC",
+        "Microsoft YaHei", sans-serif;
+    }
+    button { font: inherit; }
+
+    /* 页面整体收束：PC 两侧留白，窄屏自动铺满 */
+    .site-frame {
+      width: min(100%, var(--content-max));
+      min-height: 100dvh;
+      height: auto;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--page-bg);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .35s ease;
+    }
+    body.site-ready .site-frame {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* 顶部展示区 */
+    .hero {
+      position: relative;
+      z-index: 2;
+      flex: 0 0 var(--hero-height);
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(22px, 4vw, 48px) 18px 16px;
+      background-color: #83c9c6;
+      background-image: url("https://i.ibb.co/RTLgFyCx/Image-1796481244802-133.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .profile-image-container {
+      width: clamp(76px, 9vw, 116px);
+      aspect-ratio: 1;
+      flex: 0 0 auto;
+      overflow: hidden;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.18);
+    }
+    .profile-image {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .profile-placeholder {
+      width: 100%;
+      height: 100%;
+      display: none;
+      place-items: center;
+      color: #222;
+      font-size: 14px;
+    }
+    .hero-text {
+      width: min(92%, 760px);
+      margin-top: clamp(12px, 2vw, 24px);
+      text-align: center;
+      color: #111;
+      font-size: clamp(12px, 1.55vw, 19px);
+      line-height: 1.45;
+      font-weight: 400;
+      overflow-wrap: anywhere;
+    }
+    .hero-text p { margin: 0; }
+    .hero-text .hero-extra {
+      margin-top: 1.45em;
+      font-size: calc(1em - 1px);
+      line-height: 1.45;
+    }
+
+    /* 主体：左侧年份栏 + 右侧内容区 */
+    .workspace {
+      min-height: 100dvh;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+      align-items: stretch;
+      background: var(--page-bg);
+      /* 关键：不裁切内容，让整个 document 成为唯一滚动容器 */
+      overflow: visible;
+    }
+
+    .year-sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      min-height: 100dvh;
+      height: max-content;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 10px 24px;
+      background: #f7f7f7;
+      border-right: 1px solid #e7e7e7;
+      /* 不建立独立滚动区域；页面滚轮/触控统一交给 document */
+      overscroll-behavior: auto;
+      touch-action: pan-y;
+    }
+    .year-button {
+      width: clamp(52px, 6.2vw, 72px);
+      aspect-ratio: 1;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 1px solid #bcbcbc;
+      border-radius: 50%;
+      background: #fff;
+      color: #333;
+      font-size: clamp(11px, 1.15vw, 14px);
+      cursor: pointer;
+      transition: background-color .2s ease, color .2s ease,
+                  border-color .2s ease, transform .2s ease;
+    }
+    .year-button:hover {
+      border-color: var(--sky);
+      transform: scale(1.045);
+    }
+    .year-button.active {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #fff;
+    }
+
+    .main-panel {
+      min-width: 0;
+      min-height: 0;
+      height: auto;
+      position: static;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+      background: var(--page-bg);
+    }
+    .category-navigation {
+      flex: 0 0 auto;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(20px, 5vw, 64px);
+      padding: 12px 18px;
+      background: var(--page-bg);
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .category-button {
+      border: 0;
+      padding: 7px 3px;
+      background: transparent;
+      color: #555;
+      font-size: clamp(13px, 1.45vw, 17px);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .2s ease;
+    }
+    .category-button:hover,
+    .category-button.active { color: #269fce; }
+    .category-button.active { font-weight: 600; }
+
+    /* 此处暂时是骨架占位；下一阶段接入作品索引和瀑布流 */
+    .gallery-viewport {
+      min-height: 0;
+      flex: 0 0 auto;
+      overflow: visible;
+      overscroll-behavior: auto;
+      padding: 24px;
+      background: var(--page-bg);
+    }
+    .gallery-placeholder {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      color: #aaa;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    /* 入场动画覆盖层 */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 52% 52%, rgba(93, 215, 240, .92), transparent 55%),
+        linear-gradient(125deg, #83e9c0 0%, #67d9e9 48%, #a0f2c5 100%);
+      transform: translateZ(0);
+      opacity: 1;
+    }
+    .intro-overlay::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background: inherit;
+      filter: hue-rotate(0deg);
+      transform: scale(1.1);
+      animation: intro-hue 1.35s ease-in-out both;
+    }
+    .intro-title-group {
+      position: relative;
+      z-index: 1;
+      width: min(92vw, 1050px);
+      height: min(62vh, 620px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(34px, 8vh, 90px);
+      color: #fff;
+      text-align: center;
+      transform-origin: 50% 50%;
+      animation: intro-through .5s cubic-bezier(.68, 0, .25, 1) 1.8s forwards;
+    }
+    .intro-cn, .intro-en {
+      position: relative;
+      font-weight: 500;
+      line-height: 1.05;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0,0,0,.025);
+    }
+    .intro-cn {
+      /* 桌面端在原字号基础上增加 15px */
+      font-size: calc(clamp(50px, 11.5vw, 136px) + 15px);
+      letter-spacing: .08em;
+      animation: intro-cn-in 1.3s cubic-bezier(.2,.75,.2,1) both;
+    }
+    .intro-en {
+      /* 桌面端在原字号基础上增加 15px */
+      font-size: calc(clamp(62px, 13.5vw, 158px) + 15px);
+      letter-spacing: .015em;
+      animation: intro-en-in 1.3s cubic-bezier(.2,.75,.2,1) both;
+    }
+    .intro-small {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      bottom: max(5vh, 24px);
+      width: min(90vw, 650px);
+      transform: translateX(-50%);
+      color: rgba(255,255,255,.96);
+      font-size: clamp(10px, 1.25vw, 15px);
+      letter-spacing: .025em;
+      text-align: center;
+      opacity: 0;
+      animation: intro-small-in .65s ease .55s forwards;
+    }
+
+    @keyframes intro-cn-in {
+      from { opacity: 0; transform: translateY(-48vh); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes intro-en-in {
+      from { opacity: 0; transform: translateY(48vh); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes intro-small-in {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+    @keyframes intro-hue {
+      0% { filter: hue-rotate(0deg) saturate(1); }
+      100% { filter: hue-rotate(22deg) saturate(1.08); }
+    }
+    @keyframes intro-through {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(3.5); opacity: 0; }
+    }
+    .intro-overlay.is-leaving {
+      animation: overlay-fade .35s ease forwards;
+      pointer-events: none;
+    }
+    @keyframes overlay-fade {
+      to { opacity: 0; visibility: hidden; }
+    }
+
+    /* 平板端：字号增量随屏幕宽度在 +5px 至 +15px 之间平滑过渡 */
+    @media (min-width: 481px) and (max-width: 880px) {
+      .intro-cn {
+        font-size: calc(clamp(50px, 11.5vw, 136px) + clamp(5px, calc(2.5vw - 7px), 15px));
+      }
+      .intro-en {
+        font-size: calc(clamp(62px, 13.5vw, 158px) + clamp(5px, calc(2.5vw - 7px), 15px));
+      }
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --sidebar-width: 76px;
+        --hero-height: clamp(205px, 38vw, 270px);
+      }
+      .hero { padding-top: 22px; }
+      .year-sidebar { gap: 11px; padding: 14px 7px 18px; }
+      .year-button { width: 54px; font-size: 11px; }
+      .category-navigation { min-height: 54px; gap: clamp(12px, 4vw, 28px); }
+      .gallery-viewport { padding: 16px; }
+      .gallery-empty { top: 116px; font-size: clamp(15px, 2vw, 19px); }
+    }
+    @media (max-width: 480px) {
+      :root {
+        --sidebar-width: 62px;
+        --hero-height: 220px;
+      }
+      .site-frame { width: 100%; }
+      .hero {
+        padding: 18px 12px 12px;
+        background-position: center;
+      }
+      .profile-image-container { width: 76px; }
+      .hero-text { width: 96%; margin-top: 10px; font-size: 12px; }
+      .year-sidebar { gap: 10px; padding: 12px 5px; }
+      .year-button { width: 48px; font-size: 10px; }
+      .category-navigation {
+        justify-content: space-around;
+        gap: 5px;
+        padding: 10px 5px;
+      }
+      .category-button { font-size: 12px; }
+      .gallery-viewport { padding: 12px; }
+      .gallery-empty {
+        top: 98px;
+        /* 仅手机端比原字号缩小 3px */
+        font-size: clamp(8px, calc(3.2vw - 3px), 11px);
+        line-height: 1.4;
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+      .intro-title-group { gap: 9vh; }
+      /* 手机端中英文均在原手机字号基础上增加 5px；中文再额外增加 2px */
+      .intro-cn { font-size: calc(clamp(54px, 12vw, 140px) + 7px); }
+      .intro-en { font-size: calc(clamp(62px, 13.5vw, 158px) + 5px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Supabase 作品瀑布流 */
+    .gallery-grid {
+      column-count: 3;
+      column-gap: 18px;
+      width: 100%;
+      min-height: 0;
+    }
+    .artwork-card {
+      display: inline-block;
+      width: 100%;
+      margin: 0 0 18px;
+      break-inside: avoid;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: zoom-in;
+      vertical-align: top;
+      overflow: hidden;
+    }
+    .artwork-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 0;
+      border-radius: 2px;
+      transition: transform .28s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .artwork-card:hover img { transform: scale(1.025); }
+    }
+    .gallery-viewport { position: relative; }
+    .gallery-grid:has(.gallery-empty) { min-height: 0; }
+    .gallery-empty {
+      position: absolute;
+      top: calc(20px + clamp(52px, 6.2vw, 72px) + 14px + clamp(52px, 6.2vw, 72px) + 14px + clamp(26px, 3.1vw, 36px) - 62px); /* 与左侧 2025 年份按钮中心对齐 */
+      left: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      text-align: center;
+      font-size: clamp(18px, 2vw, 24px);
+      line-height: 1.5;
+      padding: 0 12px;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    /* 图片放大浏览 */
+    .artwork-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 34px 76px;
+      background: rgba(15, 15, 17, .94);
+      color: #fff;
+    }
+    .artwork-modal.is-open { display: flex; }
+    .modal-content {
+      width: min(100%, 1100px);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .modal-image-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      /* 图片预览区域由 Pointer Events 接管拖拽，避免手机浏览器抢走手势 */
+      touch-action: none;
+      cursor: grab;
+    }
+    .modal-image-wrap.is-dragging { cursor: grabbing; }
+    .modal-image-wrap img {
+      display: block;
+      flex: 0 0 auto;
+      max-width: none;
+      max-height: none;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      transform-origin: center center;
+      will-change: transform;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .image-tools {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      color: #fff;
+      background: rgba(35, 35, 35, .8);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .18s ease, visibility .18s ease;
+      user-select: none;
+    }
+    .modal-image-wrap:hover .image-tools,
+    .modal-image-wrap:focus-within .image-tools {
+      opacity: .8;
+      visibility: visible;
+    }
+    .image-tool-button {
+      width: 34px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 4px;
+      padding: 0;
+      color: #fff;
+      background: transparent;
+      cursor: pointer;
+    }
+    .image-tool-button:hover { background: rgba(255,255,255,.18); }
+    .image-tool-button svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .image-zoom-value {
+      min-width: 43px;
+      text-align: center;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    @media (hover: none), (pointer: coarse) {
+      .image-tools { display: none; }
+    }
+    .modal-caption {
+      flex: 0 0 auto;
+      width: min(100%, 760px);
+      max-height: 22vh;
+      overflow-y: auto;
+      margin-top: 14px;
+      padding: 13px 18px;
+      text-align: center;
+      color: #222;
+      background: #f4f4f4;
+      border-radius: 3px;
+      line-height: 1.65;
+    }
+    .modal-title { font-size: 14px; font-weight: 600; }
+    .modal-description {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #666;
+      white-space: pre-wrap;
+    }
+    .modal-close, .modal-arrow {
+      position: absolute;
+      z-index: 2;
+      border: 0;
+      color: #fff;
+      background: rgba(255,255,255,.13);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-close {
+      top: 16px;
+      right: 20px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 30px;
+      line-height: 1;
+    }
+    .modal-arrow {
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 64px;
+      border-radius: 8px;
+      font-size: 48px;
+      line-height: 1;
+    }
+    .modal-prev { left: 16px; }
+    .modal-next { right: 16px; }
+    @media (max-width: 760px) {
+      .gallery-grid { column-count: 2; column-gap: 12px; }
+      .artwork-card { margin-bottom: 12px; }
+      .artwork-modal { padding: 58px 12px 20px; }
+      .modal-content { width: 100%; }
+      .modal-caption { margin-top: 10px; padding: 10px 12px; max-height: 24vh; }
+      .modal-close { top: 10px; right: 10px; width: 38px; height: 38px; }
+      .modal-arrow { width: 34px; height: 52px; font-size: 38px; background: rgba(255,255,255,.18); }
+      .modal-prev { left: 5px; }
+      .modal-next { right: 5px; }
+    }
+    @media (max-width: 390px) {
+      .gallery-grid { column-count: 2; column-gap: 9px; }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- 入场动画：文字与小字均可在这里自定义 -->
+  <div class="intro-overlay" id="introOverlay" aria-hidden="true">
+    <div class="intro-title-group">
+      <div class="intro-cn">阿斯莱亚</div>
+      <div class="intro-en">Aslaia</div>
+    </div>
+    <div class="intro-small">CC.zhelishiwoluanbiande,buyaofanyichulai.com</div>
+  </div>
+
+  <div class="site-frame" id="siteFrame">
+    <header class="hero">
+      <div class="profile-image-container">
+        <img
+          class="profile-image"
+          src="https://i.ibb.co/xt1PHZtz/Image-1795886881486-715.png"
+          alt="个人头像"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+        >
+        <span class="profile-placeholder">图片</span>
+      </div>
+      <div class="hero-text">
+        <p>你好，我是阿斯莱亚</p>
+        <p>欢迎来到手搓艺术家的主页</p>
+        <p>💕૮₍◜ෆ◝.₎ა谢谢你来欣赏我的画作💕</p>
+        <p class="hero-extra">⚠️禁止未经许可转载及将作品用于Al训练⚠️</p>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <nav class="year-sidebar" id="yearNavigation" aria-label="作品年份">
+        <button class="year-button active" type="button" data-year="2027" aria-pressed="true">2027</button>
+        <button class="year-button" type="button" data-year="2026" aria-pressed="false">2026</button>
+        <button class="year-button" type="button" data-year="2025" aria-pressed="false">2025</button>
+        <button class="year-button" type="button" data-year="2024" aria-pressed="false">2024</button>
+        <button class="year-button" type="button" data-year="2023" aria-pressed="false">2023</button>
+        <button class="year-button" type="button" data-year="2022" aria-pressed="false">2022</button>
+        <button class="year-button" type="button" data-year="2021" aria-pressed="false">2021</button>
+        <button class="year-button" type="button" data-year="2020" aria-pressed="false">2020</button>
+        <button class="year-button" type="button" data-year="2019" aria-pressed="false">2019</button>
+      </nav>
+
+      <main class="main-panel">
+        <nav class="category-navigation" aria-label="作品细分分类">
+          <button class="category-button active" type="button" data-category="我的作品" aria-pressed="true">我的作品</button>
+          <button class="category-button" type="button" data-category="我的稿件" aria-pressed="false">我的稿件</button>
+          <button class="category-button" type="button" data-category="我的练习" aria-pressed="false">我的练习</button>
+        </nav>
+
+        <section class="gallery-viewport" id="galleryViewport" aria-label="作品展示区域">
+          <div class="gallery-grid" id="galleryGrid" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+  <!-- 作品放大浏览层 -->
+  <div class="artwork-modal" id="artworkModal" aria-hidden="true">
+    <button class="modal-close" id="modalClose" type="button" aria-label="关闭">×</button>
+    <button class="modal-arrow modal-prev" id="modalPrev" type="button" aria-label="上一张">‹</button>
+    <div class="modal-content">
+      <div class="modal-image-wrap" id="modalImageWrap">
+        <img id="modalImage" alt="">
+        <div class="image-tools" aria-label="图片查看工具">
+          <button class="image-tool-button" id="imageRotate" type="button" title="旋转" aria-label="旋转">
+            <svg viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0 1.2 4.2"/><path d="M20 12 16 8"/></svg>
+          </button>
+          <button class="image-tool-button" id="imageZoomOut" type="button" title="缩小" aria-label="缩小">
+            <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M7.5 10.8h6.6"/></svg>
+          </button>
+          <span class="image-zoom-value" id="imageZoomValue">100%</span>
+          <button class="image-tool-button" id="imageZoomIn" type="button" title="放大" aria-label="放大">
+            <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M7.5 10.8h6.6M10.8 7.5v6.6"/></svg>
+          </button>
+          <button class="image-tool-button" id="imageFit" type="button" title="自适应" aria-label="自适应比例缩放">
+            <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path d="M8 8h8v8H8z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-caption">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-description" id="modalDescription"></div>
+      </div>
+    </div>
+    <button class="modal-arrow modal-next" id="modalNext" type="button" aria-label="下一张">›</button>
+  </div>
+
+  <script>
+    /*
+      入场播放规则：
+      - 第一次直接打开 p.html：播放。
+      - 刷新：不重复播放。
+      - 从 index.html 点击进入：由首页链接先设置 sessionStorage 标记，强制播放。
+      - 同一标签页内后续普通访问：不重复播放。
+    */
+    (function () {
+      const overlay = document.getElementById("introOverlay");
+      const forceIntro = sessionStorage.getItem("aslaiaPlayIntro") === "1";
+      const alreadyPlayed = sessionStorage.getItem("aslaiaIntroPlayed") === "1";
+      sessionStorage.removeItem("aslaiaPlayIntro");
+
+      const shouldPlay = forceIntro || !alreadyPlayed;
+
+      function revealSite() {
+        document.body.classList.add("site-ready");
+        if (overlay) overlay.remove();
+      }
+
+      if (!shouldPlay) {
+        revealSite();
+        return;
+      }
+
+      sessionStorage.setItem("aslaiaIntroPlayed", "1");
+
+      const finish = () => {
+        overlay.classList.add("is-leaving");
+        window.setTimeout(revealSite, 360);
+      };
+
+      // 文字汇合后停留约 0.5 秒，再推进穿越标题。
+      window.setTimeout(finish, 2300);
+    })();
+
+
+    // Supabase Public Storage 配置
+    // Bucket: portfolio；年份文件夹：2019 ... 2027
+    const SUPABASE_URL = "https://dxipjawfhkotareykvsv.supabase.co";
+    const STORAGE_BUCKET = "portfolio";
+    const publicImageUrl = (path) =>
+      `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/")}`;
+
+    // 每张作品的分类直接按用户提供的编号归档；order 使用数值排序。
+    const artworkGroups = {
+      2019: {
+        "我的作品": [6,7,8,9,10,11,12],
+        "我的稿件": [],
+        "我的练习": [1,2,3,4,5]
+      },
+      2020: {
+        "我的作品": [1,8,9],
+        "我的稿件": [2,3,4,5,6],
+        "我的练习": [7]
+      },
+      2021: {
+        "我的作品": [4,14,15,19],
+        "我的稿件": [1,2,3,5,6,7,8,9,10,12,13,16,17,18],
+        "我的练习": [11]
+      },
+      2022: {
+        "我的作品": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+        "我的稿件": [],
+        "我的练习": []
+      },
+      2023: {
+        "我的作品": [1,2,3,4,5,6,7,8,14,17,18,19,20,21,22,23,24,25,26,27,28,29],
+        "我的稿件": [9,10,11,12,13,15,16],
+        "我的练习": []
+      },
+      2024: {
+        "我的作品": [1,2],
+        "我的稿件": [],
+        "我的练习": []
+      },
+      2025: {
+        "我的作品": [1,2,3,4,5],
+        "我的稿件": [],
+        "我的练习": []
+      },
+      2026: {
+        "我的作品": [1,2,33],
+        "我的稿件": [],
+        "我的练习": [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,34,35,36,37,38]
+      },
+      2027: {
+        "我的作品": [],
+        "我的稿件": [],
+        "我的练习": []
+      }
+    };
+
+    // 每张作品的文字信息独立设置：只需修改对应编号的 title / description。
+    // 暂时全部使用不可见字符串；以后可逐张填写，不会影响图片文件名和存储路径。
+    const artworkText = {
+      2019: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "⁣​", description: "⁣​" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+        6: { title: "⁣​", description: "⁣​" },
+        7: { title: "⁣​", description: "⁣​" },
+        8: { title: "⁣​", description: "⁣​" },
+        9: { title: "⁣​", description: "⁣​" },
+        10: { title: "⁣​", description: "⁣​" },
+        11: { title: "⁣​", description: "⁣​" },
+        12: { title: "⁣​", description: "⁣​" },
+      },
+      2020: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "⁣​", description: "⁣​" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+        6: { title: "⁣​", description: "⁣​" },
+        7: { title: "⁣​", description: "⁣​" },
+        8: { title: "⁣​", description: "⁣​" },
+        9: { title: "⁣​", description: "⁣​" },
+      },
+      2021: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "⁣​", description: "⁣​" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+        6: { title: "⁣​", description: "⁣​" },
+        7: { title: "⁣​", description: "⁣​" },
+        8: { title: "⁣​", description: "⁣​" },
+        9: { title: "⁣​", description: "⁣​" },
+        10: { title: "⁣​", description: "⁣​" },
+        11: { title: "⁣​", description: "⁣​" },
+        12: { title: "⁣​", description: "⁣​" },
+        13: { title: "⁣​", description: "⁣​" },
+        14: { title: "⁣​", description: "⁣​" },
+        15: { title: "⁣​", description: "⁣​" },
+        16: { title: "⁣​", description: "⁣​" },
+        17: { title: "⁣​", description: "⁣​" },
+        18: { title: "⁣​", description: "⁣​" },
+        19: { title: "⁣​", description: "⁣​" },
+      },
+      2022: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "构图练习​", description: "有参考" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+        6: { title: "⁣​", description: "⁣​" },
+        7: { title: "⁣​", description: "⁣​" },
+        8: { title: "⁣​", description: "⁣​" },
+        9: { title: "⁣​", description: "⁣​" },
+        10: { title: "⁣​", description: "⁣​" },
+        11: { title: "⁣​", description: "⁣​" },
+        12: { title: "⁣​", description: "⁣​" },
+        13: { title: "⁣​", description: "⁣​" },
+        14: { title: "⁣​", description: "⁣​" },
+        15: { title: "⁣​", description: "⁣​" },
+        16: { title: "⁣​", description: "⁣​" },
+        17: { title: "⁣​", description: "⁣​" },
+        18: { title: "⁣​", description: "⁣​" },
+        19: { title: "⁣​", description: "⁣​" },
+        20: { title: "⁣​", description: "⁣​" },
+      },
+      2023: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "⁣​", description: "⁣​" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+        6: { title: "⁣​", description: "⁣​" },
+        7: { title: "⁣​", description: "⁣​" },
+        8: { title: "⁣​", description: "⁣​" },
+        9: { title: "⁣​", description: "⁣​" },
+        10: { title: "⁣​", description: "⁣​" },
+        11: { title: "⁣​", description: "⁣​" },
+        12: { title: "⁣​", description: "⁣​" },
+        13: { title: "⁣​", description: "⁣​" },
+        14: { title: "⁣​", description: "⁣​" },
+        15: { title: "⁣​", description: "⁣​" },
+        16: { title: "⁣​", description: "⁣​" },
+        17: { title: "⁣​", description: "⁣​" },
+        18: { title: "⁣​", description: "⁣​" },
+        19: { title: "⁣​", description: "⁣​" },
+        20: { title: "⁣​", description: "⁣​" },
+        21: { title: "⁣​", description: "⁣​" },
+        22: { title: "⁣​", description: "⁣​" },
+        23: { title: "⁣​", description: "⁣​" },
+        24: { title: "⁣​", description: "⁣​" },
+        25: { title: "⁣​", description: "⁣​" },
+        26: { title: "⁣​", description: "⁣​" },
+        27: { title: "⁣​", description: "⁣​" },
+        28: { title: "⁣​", description: "⁣​" },
+        29: { title: "⁣​", description: "⁣​" },
+      },
+      2024: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+      },
+      2025: {
+        1: { title: "⁣​", description: "⁣​" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "⁣​", description: "⁣​" },
+        4: { title: "⁣​", description: "⁣​" },
+        5: { title: "⁣​", description: "⁣​" },
+      },
+      2026: {
+        1: { title: "插画练习​", description: "有照片参考" },
+        2: { title: "⁣​", description: "⁣​" },
+        3: { title: "蚂拉松练习2", description: "2026.10.24" },
+        4: { title: "蚂拉松练习2", description: "2026.10.25" },
+        5: { title: "蚂拉松练习3", description: "2026.10.26" },
+        6: { title: "蚂拉松练习4", description: "2026.10.27" },
+        7: { title: "蚂拉松练习5", description: "2026.10.28" },
+        8: { title: "蚂拉松练习6", description: "2026.10.29" },
+        9: { title: "蚂拉松练习7", description: "2026.10.30" },
+        10: { title: "蚂拉松练习8", description: "2026.10.31" },
+        11: { title: "蚂拉松练习9", description: "2026.11.2" },
+        12: { title: "蚂拉松练习10", description: "2026.11.3" },
+        13: { title: "蚂拉松练习11", description: "2026.11.4" },
+        14: { title: "蚂拉松练习12", description: "2026.11.5" },
+        15: { title: "蚂拉松练习13", description: "2026.11.6" },
+        16: { title: "蚂拉松练习14", description: "2026.11.7" },
+        17: { title: "蚂拉松练习15", description: "2026.11.9-11.11" },
+        18: { title: "蚂拉松练习16", description: "2026.11.12" },
+        19: { title: "蚂拉松练习17", description: "2026.11.13" },
+        20: { title: "蚂拉松练习18", description: "2026.11.14" },
+        21: { title: "蚂拉松练习19", description: "2026.11.15" },
+        22: { title: "蚂拉松练习20", description: "2026.11.16" },
+        23: { title: "蚂拉松练习21", description: "2026.11.17-11.18" },
+        24: { title: "蚂拉松练习22", description: "2026.11.19-11.21" },
+        25: { title: "蚂拉松练习23", description: "2026.11.22-11.24" },
+        26: { title: "蚂拉松练习24", description: "2026.11.25" },
+        27: { title: "蚂拉松练习25", description: "2026.11.27" },
+        28: { title: "蚂拉松练习26", description: "2026.11.28" },
+        29: { title: "蚂拉松练习27", description: "2026.11.30" },
+        30: { title: "蚂拉松练习28", description: "2026.12.4" },
+        31: { title: "蚂拉松练习29", description: "2026.12.5" },
+        32: { title: "蚂拉松练习30", description: "2026.12.7" },
+        33: { title: "随笔", description: "⁣​" },
+        34: { title: "随笔", description: "⁣​" },
+        35: { title: "随笔", description: "⁣​" },
+        36: { title: "蚂拉松练习31", description: "2026.12.8" },
+        37: { title: "蚂拉松练习32", description: "2026.12.9" },
+        38: { title: "蚂拉松练习33", description: "2026.12.10" },
+      },
+      2027: {
+      },
+    };
+
+    // Storage 中按年份分别建立 artwork_年份 与 thumbnail_年份 文件夹。
+    // 文件编号统一补足三位；所有文件均为 AVIF。
+    const artworks = [];
+    Object.entries(artworkGroups).forEach(([yearText, categories]) => {
+      const year = Number(yearText);
+      Object.entries(categories).forEach(([category, numbers]) => {
+        numbers.forEach((number) => {
+          const sequence = String(number).padStart(3, "0");
+          const filename = `artwork_${year}_${sequence}.avif`;
+          const thumbnailFilename = `thumbnail_${year}_${sequence}.avif`;
+          const path = `artwork_${year}/${filename}`;
+          const thumbnailPath = `thumbnail_${year}/${thumbnailFilename}`;
+          const text = artworkText[year]?.[number] || {
+            title: "⁣​",
+            description: "⁣​"
+          };
+
+          artworks.push({
+            year,
+            category,
+            number,
+            order: number,
+            filename,
+            thumbnailFilename,
+            path,
+            thumbnailPath,
+            url: publicImageUrl(path),
+            thumbnailUrl: publicImageUrl(thumbnailPath),
+            title: text.title,
+            description: text.description
+          });
+        });
+      });
+    });
+
+    const yearButtons = [...document.querySelectorAll(".year-button")];
+    const categoryButtons = [...document.querySelectorAll(".category-button")];
+    const galleryGrid = document.getElementById("galleryGrid");
+    const galleryViewport = document.getElementById("galleryViewport");
+
+    let selectedYear = 2027;
+    let selectedCategory = "我的作品";
+    let visibleArtworks = [];
+    let modalIndex = 0;
+    let touchStartX = 0;
+
+    function setActiveButton(buttons, selectedValue, dataKey) {
+      buttons.forEach((button) => {
+        const active = button.dataset[dataKey] === String(selectedValue);
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    function renderGallery() {
+      visibleArtworks = artworks
+        .filter((item) => item.year === selectedYear && item.category === selectedCategory)
+        .sort((a, b) => a.order - b.order);
+
+      galleryGrid.innerHTML = "";
+      if (visibleArtworks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "gallery-empty";
+        empty.textContent = selectedYear === 2027
+          ? "作品还在路上，敬请期待。"
+          : "这个分类目前还没有作品。";
+        galleryGrid.appendChild(empty);
+        return;
+      }
+
+      visibleArtworks.forEach((item, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "artwork-card";
+        button.setAttribute("aria-label", `查看 ${item.title}`);
+
+        const image = document.createElement("img");
+        image.src = item.thumbnailUrl;
+        image.alt = item.title;
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.onerror = () => {
+          button.remove();
+          console.error("作品缩略图加载失败：", item.thumbnailPath);
+        };
+
+        button.appendChild(image);
+        button.addEventListener("click", () => openArtwork(index));
+        galleryGrid.appendChild(button);
+      });
+    }
+
+    const artworkModal = document.getElementById("artworkModal");
+    const modalImage = document.getElementById("modalImage");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDescription = document.getElementById("modalDescription");
+
+    const modalImageWrap = document.getElementById("modalImageWrap");
+    const imageZoomValue = document.getElementById("imageZoomValue");
+    let imageZoom = 1;
+    let imageRotation = 0;
+    let imagePanX = 0;
+    let imagePanY = 0;
+    let isImageDragging = false;
+    let dragPointerId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOriginX = 0;
+    let dragOriginY = 0;
+
+    function clampImagePan() {
+      if (!modalImage.naturalWidth || !modalImage.naturalHeight) return;
+      const box = modalImageWrap.getBoundingClientRect();
+      const rotated = Math.abs(imageRotation % 180) === 90;
+      const baseWidth = parseFloat(modalImage.style.width) || modalImage.naturalWidth;
+      const baseHeight = parseFloat(modalImage.style.height) || modalImage.naturalHeight;
+      const scaledWidth = (rotated ? baseHeight : baseWidth) * imageZoom;
+      const scaledHeight = (rotated ? baseWidth : baseHeight) * imageZoom;
+      const maxX = Math.max(0, (scaledWidth - box.width) / 2);
+      const maxY = Math.max(0, (scaledHeight - box.height) / 2);
+      imagePanX = Math.max(-maxX, Math.min(maxX, imagePanX));
+      imagePanY = Math.max(-maxY, Math.min(maxY, imagePanY));
+    }
+
+    function updateImageTransform() {
+      clampImagePan();
+      modalImage.style.transform = `translate(${imagePanX}px, ${imagePanY}px) rotate(${imageRotation}deg) scale(${imageZoom})`;
+      imageZoomValue.textContent = `${Math.round(imageZoom * 100)}%`;
+    }
+
+    function fitModalImage() {
+      if (!modalImage.naturalWidth || !modalImage.naturalHeight) return;
+      const box = modalImageWrap.getBoundingClientRect();
+      const rotated = Math.abs(imageRotation % 180) === 90;
+      const sourceWidth = rotated ? modalImage.naturalHeight : modalImage.naturalWidth;
+      const sourceHeight = rotated ? modalImage.naturalWidth : modalImage.naturalHeight;
+      const scale = Math.min(box.width / sourceWidth, box.height / sourceHeight, 1);
+      modalImage.style.width = `${modalImage.naturalWidth * scale}px`;
+      modalImage.style.height = `${modalImage.naturalHeight * scale}px`;
+      imageZoom = 1;
+      imagePanX = 0;
+      imagePanY = 0;
+      updateImageTransform();
+    }
+
+    function changeImageZoom(amount) {
+      imageZoom = Math.max(.1, Math.min(3, Math.round((imageZoom + amount) * 100) / 100));
+      updateImageTransform();
+    }
+
+    function updateModal() {
+      if (!visibleArtworks.length) return;
+      const item = visibleArtworks[modalIndex];
+      imageZoom = 1;
+      imageRotation = 0;
+      imagePanX = 0;
+      imagePanY = 0;
+      modalImage.style.width = "auto";
+      modalImage.style.height = "auto";
+      modalImage.style.transform = "none";
+      modalImage.onload = () => fitModalImage();
+      modalImage.src = item.url;
+      if (modalImage.complete && modalImage.naturalWidth) fitModalImage();
+      modalImage.alt = item.title;
+      modalTitle.textContent = item.title;
+      modalDescription.textContent = item.description || " ";
+      updateImageTransform();
+    }
+
+    function openArtwork(index) {
+      if (!visibleArtworks.length) return;
+      modalIndex = index;
+      updateModal();
+      artworkModal.classList.add("is-open");
+      artworkModal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeArtwork() {
+      artworkModal.classList.remove("is-open");
+      artworkModal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      modalImage.onload = null;
+      modalImage.removeAttribute("src");
+      modalImage.style.width = "auto";
+      modalImage.style.height = "auto";
+      modalImage.style.transform = "none";
+      imageZoom = 1;
+      imageRotation = 0;
+      imagePanX = 0;
+      imagePanY = 0;
+      updateImageTransform();
+    }
+
+    function moveArtwork(direction) {
+      if (!visibleArtworks.length) return;
+      modalIndex = (modalIndex + direction + visibleArtworks.length) % visibleArtworks.length;
+      updateModal();
+    }
+
+    document.getElementById("modalClose").addEventListener("click", closeArtwork);
+    document.getElementById("modalPrev").addEventListener("click", () => moveArtwork(-1));
+    document.getElementById("modalNext").addEventListener("click", () => moveArtwork(1));
+    document.getElementById("imageRotate").addEventListener("click", () => {
+      imageRotation = (imageRotation + 90) % 360;
+      fitModalImage();
+    });
+    document.getElementById("imageZoomOut").addEventListener("click", () => changeImageZoom(-.1));
+    document.getElementById("imageZoomIn").addEventListener("click", () => changeImageZoom(.1));
+    document.getElementById("imageFit").addEventListener("click", () => fitModalImage());
+
+    // PC 鼠标与触控笔使用 Pointer Events；手机手指由下方 Touch Events 单独处理。
+    modalImageWrap.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") return;
+      if (!artworkModal.classList.contains("is-open")) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.target.closest(".image-tools")) return;
+      isImageDragging = true;
+      dragPointerId = event.pointerId;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragOriginX = imagePanX;
+      dragOriginY = imagePanY;
+      modalImageWrap.classList.add("is-dragging");
+      modalImageWrap.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    modalImageWrap.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      if (!isImageDragging || event.pointerId !== dragPointerId) return;
+      imagePanX = dragOriginX + event.clientX - dragStartX;
+      imagePanY = dragOriginY + event.clientY - dragStartY;
+      updateImageTransform();
+      event.preventDefault();
+    });
+
+    function stopImageDragging(event) {
+      if (!isImageDragging || (event && event.pointerId !== dragPointerId)) return;
+      isImageDragging = false;
+      modalImageWrap.classList.remove("is-dragging");
+      if (dragPointerId !== null && modalImageWrap.hasPointerCapture(dragPointerId)) {
+        modalImageWrap.releasePointerCapture(dragPointerId);
+      }
+      dragPointerId = null;
+    }
+    modalImageWrap.addEventListener("pointerup", stopImageDragging);
+    modalImageWrap.addEventListener("pointercancel", stopImageDragging);
+    modalImageWrap.addEventListener("lostpointercapture", stopImageDragging);
+
+    // 手机/平板触控：单指拖动图片，双指捏合缩放。
+    // touch-action:none 会关闭浏览器原生手势，因此这里必须完整接管两种手势。
+    let touchMode = null;
+    let touchStartPointX = 0;
+    let touchStartPointY = 0;
+    let touchStartPanX = 0;
+    let touchStartPanY = 0;
+    let pinchStartDistance = 0;
+    let pinchStartZoom = 1;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let pinchStartPanX = 0;
+    let pinchStartPanY = 0;
+
+    function getTouchDistance(t1, t2) {
+      const dx = t2.clientX - t1.clientX;
+      const dy = t2.clientY - t1.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function getTouchMidpoint(t1, t2) {
+      const rect = modalImageWrap.getBoundingClientRect();
+      return {
+        x: (t1.clientX + t2.clientX) / 2 - rect.left - rect.width / 2,
+        y: (t1.clientY + t2.clientY) / 2 - rect.top - rect.height / 2
+      };
+    }
+
+    modalImageWrap.addEventListener("touchstart", (event) => {
+      if (!artworkModal.classList.contains("is-open")) return;
+      event.preventDefault();
+
+      if (event.touches.length === 1) {
+        const touch = event.touches[0];
+        touchMode = "pan";
+        touchStartPointX = touch.clientX;
+        touchStartPointY = touch.clientY;
+        touchStartPanX = imagePanX;
+        touchStartPanY = imagePanY;
+      } else if (event.touches.length >= 2) {
+        const t1 = event.touches[0];
+        const t2 = event.touches[1];
+        touchMode = "pinch";
+        pinchStartDistance = Math.max(1, getTouchDistance(t1, t2));
+        pinchStartZoom = imageZoom;
+        const mid = getTouchMidpoint(t1, t2);
+        pinchStartMidX = mid.x;
+        pinchStartMidY = mid.y;
+        pinchStartPanX = imagePanX;
+        pinchStartPanY = imagePanY;
+      }
+    }, { passive: false });
+
+    modalImageWrap.addEventListener("touchmove", (event) => {
+      if (!artworkModal.classList.contains("is-open")) return;
+      if (touchMode === "pan" && event.touches.length === 1) {
+        event.preventDefault();
+        const touch = event.touches[0];
+        imagePanX = touchStartPanX + touch.clientX - touchStartPointX;
+        imagePanY = touchStartPanY + touch.clientY - touchStartPointY;
+        updateImageTransform();
+      } else if (event.touches.length >= 2) {
+        event.preventDefault();
+        const t1 = event.touches[0];
+        const t2 = event.touches[1];
+        const distance = Math.max(1, getTouchDistance(t1, t2));
+        const mid = getTouchMidpoint(t1, t2);
+        const nextZoom = Math.max(.1, Math.min(3, pinchStartZoom * distance / pinchStartDistance));
+        const zoomRatio = nextZoom / pinchStartZoom;
+        imageZoom = nextZoom;
+        // 以两指中心为缩放参考点，同时允许两指中心平移。
+        imagePanX = mid.x - (pinchStartMidX - pinchStartPanX) * zoomRatio;
+        imagePanY = mid.y - (pinchStartMidY - pinchStartPanY) * zoomRatio;
+        updateImageTransform();
+      }
+    }, { passive: false });
+
+    modalImageWrap.addEventListener("touchend", (event) => {
+      if (event.touches.length === 1) {
+        // 双指松开一指后，平滑切换为单指拖动。
+        const touch = event.touches[0];
+        touchMode = "pan";
+        touchStartPointX = touch.clientX;
+        touchStartPointY = touch.clientY;
+        touchStartPanX = imagePanX;
+        touchStartPanY = imagePanY;
+      } else if (event.touches.length === 0) {
+        touchMode = null;
+      }
+    }, { passive: false });
+
+    modalImageWrap.addEventListener("touchcancel", () => {
+      touchMode = null;
+    }, { passive: true });
+
+    modalImageWrap.addEventListener("wheel", (event) => {
+      if (!artworkModal.classList.contains("is-open")) return;
+      event.preventDefault();
+      changeImageZoom(event.deltaY < 0 ? .1 : -.1);
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      if (artworkModal.classList.contains("is-open")) fitModalImage();
+    });
+
+    artworkModal.addEventListener("click", (event) => {
+      if (event.target === artworkModal) closeArtwork();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!artworkModal.classList.contains("is-open")) return;
+      if (event.key === "Escape") closeArtwork();
+      if (event.key === "ArrowLeft") moveArtwork(-1);
+      if (event.key === "ArrowRight") moveArtwork(1);
+    });
+
+    artworkModal.addEventListener("touchstart", (event) => {
+      touchStartX = event.changedTouches[0].screenX;
+    }, { passive: true });
+
+    artworkModal.addEventListener("touchend", (event) => {
+      // 在图片区域内的横向手势用于拖拽图片，不触发上一张/下一张。
+      if (event.target.closest && event.target.closest("#modalImageWrap")) return;
+      const deltaX = event.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(deltaX) > 45) moveArtwork(deltaX < 0 ? 1 : -1);
+    }, { passive: true });
+
+    yearButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedYear = Number(button.dataset.year);
+        setActiveButton(yearButtons, selectedYear, "year");
+        renderGallery();
+        galleryViewport.scrollTop = 0;
+      });
+    });
+
+    categoryButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedCategory = button.dataset.category;
+        setActiveButton(categoryButtons, selectedCategory, "category");
+        renderGallery();
+        galleryViewport.scrollTop = 0;
+      });
+    });
+
+    renderGallery();
+
+  </script>
+</body>
+</html>
